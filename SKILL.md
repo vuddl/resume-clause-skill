@@ -22,7 +22,8 @@ Transcripts older than `cleanupPeriodDays` (default 30) are deleted by Claude Co
 & "$env:USERPROFILE\.claude\skills\resume-clause-skill\restore-sessions.ps1" -Project "<cwd>" -Only "<title or local_id 1>","<title or local_id 2>"
 ```
    Leave out `-Only …` for "Tất cả"; use the `local_…` id when titles repeat. The script starts a background copy that waits 5s, closes Claude, restores, writes `%TEMP%\restore-sessions.log` and reopens Claude. Final message: "Claude sẽ tự tắt và mở lại; khi mở lại, các phiên sẽ có trong sidebar." Copies that the fallback below made earlier (same titles) now duplicate the restored ones; mention archiving them.
-6. If, after reopening, the sessions do not show, read `%TEMP%\restore-sessions.log` (it names the backup) and offer the fallback below.
+6. If the user deleted restored originals by mistake (e.g. while removing duplicates), add `-Undelete`: it removes their `deleted_` markers and copies the cards back. Copies made by the fallback all nest under the session that ran it, so tell the user to delete that group, not the originals.
+7. If, after reopening, the sessions do not show, read `%TEMP%\restore-sessions.log` (it names the backup) and offer the fallback below.
 
 # Fallback: new sessions that re-read the history
 

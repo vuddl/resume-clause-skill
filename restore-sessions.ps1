@@ -8,6 +8,7 @@ param(
   [string[]]$Only = @(),
   [string]$Target = "",
   [switch]$List,
+  [switch]$Undelete,  # also bring back sessions deleted from the sidebar (removes their deleted_ markers)
   [switch]$Detached   # internal: the background copy that closes/reopens Claude
 )
 $ErrorActionPreference = "Stop"
@@ -55,7 +56,7 @@ foreach ($f in ($all | Where-Object { $_.DirectoryName -ne $Target } | Sort-Obje
   try { $r = Get-Content $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
   if ($r.cwd -ne $Project -or $r.isArchived) { continue }
   $id = $f.Name -replace '^local_|\.json$', ''
-  if ($have[$r.cliSessionId] -or $seen[$r.cliSessionId] -or (Test-Path (Join-Path $Target $f.Name)) -or (Test-Path (Join-Path $Target "deleted_$id"))) { continue }
+  if ($have[$r.cliSessionId] -or $seen[$r.cliSessionId] -or (Test-Path (Join-Path $Target $f.Name)) -or (-not $Undelete -and (Test-Path (Join-Path $Target "deleted_$id")))) { continue }
   $seen[$r.cliSessionId] = $true
   $cands += [pscustomobject]@{ f = $f; r = $r }
 }
@@ -91,7 +92,8 @@ if (Get-DesktopApp) {
     exit 0
   }
   Start-Sleep -Seconds 5   # let the calling session finish its reply
-  Get-DesktopApp | ForEach-Object { & taskkill.exe /PID $_.Id 2>&1 | Out-Null }   # polite close first
+  # polite close first; a child already gone makes taskkill fail, which must not abort under EAP=Stop
+  Get-DesktopApp | ForEach-Object { try { & taskkill.exe /PID $_.Id 2>&1 | Out-Null } catch {} }
   for ($i = 0; $i -lt 20 -and (Get-DesktopApp); $i++) { Start-Sleep -Seconds 1 }
   Get-DesktopApp | Stop-Process -Force -ErrorAction SilentlyContinue
   for ($i = 0; $i -lt 20 -and (Get-DesktopApp); $i++) { Start-Sleep -Seconds 1 }
@@ -129,6 +131,8 @@ Write-Host "Backup: $backup"
 $n = 0
 foreach ($c in $cands) {
   if (-not $sel[$c.r.sessionId]) { continue }
+  # the app hides a session that has a deleted_<local id> or deleted_<transcript id> marker (backup holds them)
+  foreach ($m in @(($c.r.sessionId -replace '^local_', ''), $c.r.cliSessionId)) { Remove-Item (Join-Path $Target "deleted_$m") -ErrorAction SilentlyContinue }
   Copy-Item $c.f.FullName $Target
   # put the transcript back if resume-clause-skill had moved it to _resumed
   $cli = $c.r.cliSessionId

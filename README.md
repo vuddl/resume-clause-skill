@@ -11,7 +11,7 @@ Claude Desktop keeps one small card per session (`local_<id>.json`), stored in o
 - `-List` shows what can be restored, as a parent/child tree. It changes nothing.
 - `-Only "title words","local_<id>"` restores only some sessions. Their child sessions come with them.
 - It backs up the folder first and only copies cards. It never deletes anything.
-- If a session was deleted from the sidebar, the app left a `deleted_<id>` marker. The script respects it and does not bring that session back.
+- If a session was deleted from the sidebar, the app left a `deleted_<id>` marker. The script respects it and does not bring that session back, unless you add `-Undelete`, which removes the marker and copies the card back.
 - It needs only one command. If Claude is open, a background copy of the script closes Claude, restores the sessions and reopens Claude, writing a log to `%TEMP%\restore-sessions.log`. Closing Claude interrupts every running session.
 
 ```powershell
